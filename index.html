@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hack for Good 2027 · UofT Blueprint (preview)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Open+Sans:wght@600&family=Poor+Story&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sf: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+    --hn: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --hand: "Poor Story", "Comic Neue", cursive;
+  }
+  * { box-sizing: border-box; }
+  /* the colour you see when you overscroll: sky blue at the top, footer blue at the bottom (so no white gap above the footer) */
+  html { scroll-behavior: smooth; background: linear-gradient(#0A7DEE 0 50%, #0078E8 50% 100%); }
+  body { margin: 0; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+
+  /* The page is laid out at the Figma frame size (1512 × 6177) and scaled to the window width. */
+  .page { position: relative; z-index: 1; width: 1512px; height: 5350px; overflow: hidden; margin: 0 auto; background: #11346E; }
+  /* footer reveal: the footer sits fixed behind the page; the page slides up at the end to uncover it */
+  .reveal { position: fixed; left: 0; bottom: 0; width: 100%; height: 629px; z-index: 0; overflow: hidden; }
+  .rv-inner { position: relative; width: 1512px; height: 629px; margin: 0 auto; }
+  #revealGap { height: 629px; }
+  .abs { position: absolute; }
+
+  /* ---------- hero + landscape (illustration is one flattened image) ---------- */
+  .scene { left: 0; top: -475px; width: 1512px; height: 2994px;   /* the whole picture sits 275px higher */
+           background: url(assets/hero-bg-2x.jpg) top left / 1512px 2994px no-repeat; }
+  /* the About card used to be baked into the old image */
+  .about-card { left: 214px; top: 924px; width: 1084px; height: 537px; border-radius: 22px;
+                background: rgba(245, 249, 252, .84);
+                -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
+  .nav { position: fixed; z-index: 20; top: 0; left: 0; width: 1512px; height: 0; pointer-events: none; }
+  .nav-pill { position: absolute; top: 32px; left: 0; right: 0; margin: 0 auto; width: max-content; height: 48px;
+              display: flex; align-items: center; justify-content: center; gap: 34px; padding: 0 28px;
+              border-radius: 24px; background: rgba(137, 159, 193, .40);
+              border: 1px solid rgba(255, 255, 255, .22);
+              -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
+              pointer-events: auto; transition: background .25s, box-shadow .25s; }
+  .nav.scrolled .nav-pill { background: rgba(70, 110, 190, .55); box-shadow: 0 8px 30px rgba(10, 40, 110, .18); }
+  .nav-pill img { width: 28px; height: 27px; object-fit: contain; display: block; }
+  .nav-pill a { font: 600 15px/1 "Open Sans", sans-serif; color: #fff; opacity: .95; position: relative; z-index: 1;
+              transition: opacity .15s, transform .15s, color .3s; }
+  .nav-pill a.active { color: #fff; opacity: 1; }
+  /* sliding highlight behind the current section's tab */
+  .nav-hl { position: absolute; left: 0; top: 7px; height: 34px; width: 0; border-radius: 17px; background: rgba(255, 255, 255, .32);
+            border: 1px solid rgba(255, 255, 255, .35); box-shadow: inset 0 1px 6px rgba(255, 255, 255, .25);
+            transition: transform .3s cubic-bezier(.4, 0, .2, 1), width .3s cubic-bezier(.4, 0, .2, 1); }
+  .nav-hl:not(.ready) { transition: none; }
+  .nav-pill a.sf { font-family: var(--sf); font-weight: 590; }
+  .nav-pill a:hover { opacity: 1; transform: translateY(-1px); }
+
+  /* Title was cut out of hero-bg.jpg so it can be scaled/moved. Original spot: left 496, top 281 (521 × 265). */
+  .skytint { left: 0; top: 0; width: 1512px; height: 1000px; pointer-events: none; mix-blend-mode: lighten;
+             background: linear-gradient(180deg, #0A7DEE 0%, #58B1FF 100%);
+             -webkit-mask-image: linear-gradient(180deg, #000 0, #000 88%, transparent 100%); mask-image: linear-gradient(180deg, #000 0, #000 88%, transparent 100%); }
+  .sky { left: 0; top: 0; width: 1512px; height: 700px; overflow: hidden; pointer-events: none; }
+  .sky pre { position: absolute; left: 0; margin: 0; font: 400 12px/10px "SF Mono", Menlo, Consolas, monospace; letter-spacing: 0; color: #fff; white-space: pre;
+             will-change: transform; animation: skyDrift linear infinite; }
+  @keyframes skyDrift { from { transform: translateX(-900px); } to { transform: translateX(1560px); } }
+  @media (prefers-reduced-motion: reduce) { .sky pre { animation: none; } }
+  .title { left: 498px; top: 241px; width: 517px; height: 264px;
+           transform: translateY(-100px) scale(.8); transform-origin: center; }
+
+  .date { left: 631px; top: 403px; width: 400px; margin-left: -77px; height: 42px; display: flex; align-items: center; justify-content: center;
+          font: 500 30px/1 var(--sf); letter-spacing: -.01em; color: #fff; white-space: nowrap; }
+  .apply { left: 668px; top: 471px; width: 177px; height: 43px; border-radius: 999px; background: #fff;
+           display: flex; align-items: center; justify-content: center;
+           font: 400 17.6px/1 Arial, Helvetica, sans-serif; letter-spacing: .3px; color: #5A5A5A; padding: 2px 0 0 .3px;   /* optical centring: Arial's capitals sit a hair high, and trailing letter-spacing a hair left */
+           transition: transform .15s, box-shadow .15s; }
+  /* small "main sponsors" strip under the Apply Now button (uses the same sponsors list as the section further down) */
+  .main-sp { left: 0; width: 1512px; top: 575px; text-align: center; pointer-events: none; }
+  .main-sp p { position: relative; top: -6px; margin: 0 0 30px; font: 400 13px/1 Inter, sans-serif; letter-spacing: .03em; color: rgba(255, 255, 255, .72); }
+  .main-sp .row { display: flex; align-items: center; width: max-content; animation: spScroll 28s linear infinite; }
+  .main-sp .mwrap { width: 480px; margin: 0 auto; overflow: hidden; -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+  .main-sp .m { margin-right: 44px; flex: none; }
+  @keyframes spScroll { to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .main-sp .row { animation: none; } }
+  .main-sp .m { display: flex; align-items: center; height: 38px; opacity: .7; }
+  .main-sp .m img { height: 100%; width: auto; display: block; filter: brightness(0) invert(1); }
+  .main-sp .m svg { height: 100%; width: auto; display: block; }
+  .main-sp .m b { font: 600 17px/1 Inter, sans-serif; letter-spacing: -.01em; color: #fff; white-space: nowrap; }
+  .apply:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(20, 60, 140, .25); }
+
+  .ab-photo { width: 250px; height: 175px; border-radius: 0; border: 6px solid #fff; box-shadow: 0 10px 28px rgba(30, 60, 110, .22);
+              background: linear-gradient(135deg, #BFD9F5, #E6F0FB); display: grid; place-items: center; color: rgba(30, 60, 110, .45); font: 500 14px var(--hn); overflow: hidden; }
+  .ab-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ab-photo.b { left: 980px; top: 1208px; width: 270px; height: 180px; transform: none; }
+  .about-label { left: 297px; top: 1000px; font: 400 32px/1.2 var(--hand); color: #000; }
+  .about-body { left: 297px; top: 1058px; width: 500px; font: 400 18px/22.2px var(--hn); letter-spacing: .18px;
+                color: #646464; margin: 0; white-space: pre-line; }
+
+  /* ---------- sponsors + FAQ ---------- */
+  /* second picture, directly under the first one (which ends at y=2794); its bottom edge fades into the blue below */
+  .scene2 { left: 0; top: 2519px; width: 1512px; height: 901px; background: url(assets/pond.jpg) top left / 1512px 901px no-repeat;
+            -webkit-mask-image: linear-gradient(180deg, #000 0, #000 761px, transparent 901px); mask-image: linear-gradient(180deg, #000 0, #000 761px, transparent 901px); }
+  /* placeholder video, in the pond picture and well below the ghost (which is in the first picture, above y=2794) */
+  .pond-video { left: 236px; top: 2596px; width: 1040px; height: 585px;   /* centred in the visible part of the pond picture (2794 to ~3564, before its bottom fades to blue) */ border-radius: 22px; overflow: hidden; background: #0e1a2b url(assets/video-poster.jpg) center / cover no-repeat;
+                box-shadow: 0 24px 60px rgba(20, 50, 80, .35), 0 0 0 6px rgba(255, 255, 255, .55); cursor: pointer; }
+  .pond-video video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s; }
+  .pond-video.playing video { opacity: 1; }
+  .pond-video .play { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; background: rgba(255, 255, 255, .88);
+                      display: grid; place-items: center; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); transition: transform .2s, opacity .3s; }
+  .pond-video .play::after { content: ""; margin-left: 6px; border-style: solid; border-width: 14px 0 14px 24px; border-color: transparent transparent transparent #1d2a4a; }
+  .pond-video:hover .play { transform: scale(1.08); }
+  .pond-video.playing .play { opacity: 0; pointer-events: none; }
+  .lower { left: 0; top: 3280px; width: 1512px; height: 2070px;   /* starts under the faded bottom of the pond picture */
+           background: linear-gradient(#72C4FF, #72C4FF) top / 100% 15px no-repeat, linear-gradient(180deg, #72C4FF 0%, #5BADF7 15%, #3E86D2 40%, #2563A8 62%, #11346E 100%) bottom / 100% 2055px no-repeat; }
+  /* underwater: light shafts + rising bubbles over the blue gradient */
+  .uw { left: 0; top: 3460px; width: 1512px; height: 1890px; overflow: hidden; pointer-events: none;
+        -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 140px); mask-image: linear-gradient(180deg, transparent 0, #000 140px); }
+  .uw .rays { position: absolute; left: -200px; top: -80px; width: 1912px; height: 2300px; opacity: .38; background: url(assets/rays.svg) 0 0 / 100% 100% no-repeat;
+              transform-origin: 50% 0; -webkit-mask-image: linear-gradient(180deg, #000 0, rgba(0, 0, 0, .7) 500px, transparent 950px); mask-image: linear-gradient(180deg, #000 0, rgba(0, 0, 0, .7) 500px, transparent 950px);
+              transform: rotate(9deg); }
+  .uw i { position: absolute; bottom: -30px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .55);
+          background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, .55), rgba(255, 255, 255, .08) 60%); animation: bubble linear infinite; }
+  @keyframes bubble { from { transform: translate(0, 0); opacity: 0; } 8% { opacity: 1; } 50% { transform: translate(14px, -900px); } 92% { opacity: 1; } to { transform: translate(-6px, -1900px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .uw i { animation: none; display: none; } }
+  /* faint tone-on-tone silhouettes (rocks, kelp, coral) that darken / lighten the water behind the text, no colour of their own */
+  .seabed { left: 0; top: 4198px; width: 1512px; height: 1152px; opacity: .08; mix-blend-mode: soft-light; background: url(assets/seabed-tone.jpg) top left / 1512px 1152px no-repeat; pointer-events: none;
+            -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 450px); mask-image: linear-gradient(180deg, transparent 0, #000 450px); }
+  /* folders on the meadow: click one to pull up a tab from the bottom of the screen */
+  .fld-hint { left: 162px; top: 1820px; width: 260px; text-align: center; pointer-events: none; }
+  .fld-hint span { display: block; font: 400 27px/1.1 var(--hand); color: #fff; text-shadow: 0 1px 6px rgba(0, 30, 90, .65); }
+  .fld-hint svg { width: 66px; height: 70px; margin: 4px 0 0 28px; filter: drop-shadow(0 1px 4px rgba(0, 30, 90, .55)); }
+  .fld { width: 84px; padding: 0; border: 0; background: none; cursor: pointer; text-align: center; font: 600 12px/1.2 var(--sf); color: #fff; text-shadow: 0 1px 4px rgba(0, 30, 90, .7); transition: transform .2s cubic-bezier(.3, 1.4, .5, 1); }
+  .fld img { display: block; width: 72px; height: auto; margin: 0 auto 4px; filter: drop-shadow(0 5px 6px rgba(0, 30, 80, .35)); }
+  .fld:hover, .fld:focus-visible { transform: translateY(-4px) scale(1.05); outline: none; }
+  .fld:active { transform: scale(.97); }
+  .sheet { position: absolute; left: 396px; top: 1950px; width: 720px; height: 370px; z-index: 50; transform: translateY(36px) scale(.96); opacity: 0; transition: transform .4s cubic-bezier(.2, .9, .25, 1), opacity .3s; pointer-events: none; visibility: hidden;
+           background: rgba(252, 253, 255, .97); border: 1px solid rgba(255, 255, 255, .85); border-radius: 10px; box-shadow: 0 24px 70px rgba(0, 30, 90, .35), 0 2px 6px rgba(0, 0, 0, .08); font-family: var(--sf); overflow: hidden; }
+  .sheet.open { transform: none; opacity: 1; pointer-events: auto; visibility: visible; }
+  .sheet-bar { height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 10px; font: 400 14px/1 var(--sf); color: #555; }
+  .sheet-dots { display: flex; gap: 5px; padding: 0; border: 0; background: none; cursor: pointer; } .sheet-dots i { width: 15px; height: 15px; border-radius: 50%; border: 1px solid #6b6b6b; transition: background .15s; }
+  .sheet-dots:hover i:first-child { background: #ff6b5f; border-color: #e0463a; }
+  .sheet .win-menu { display: flex; flex-direction: column; gap: 3px; margin: 0 4px 0 2px; } .sheet .win-menu i { display: block; height: 1px; background: #777; width: 24px; } .sheet .win-menu i:nth-child(2) { width: 19px; } .sheet .win-menu i:nth-child(3) { width: 14px; }
+  .sheet-name { display: flex; align-items: center; gap: 6px; } .sheet-name svg { width: 15px; height: 15px; }
+  .sheet-right { margin-left: auto; display: flex; align-items: center; gap: 12px; } .sheet-btn { padding: 6px 10px; border-radius: 3px; background: #6B93F5; color: #fff; }
+  .sheet-body { text-align: center; padding: 18px 40px 0; font: 600 22px/1.2 var(--sf); color: #4a4a4c; }
+  .sheet-body span { display: block; margin-top: 6px; font: 400 14px/1.3 var(--sf); color: #8a8d94; }
+  .sheet-tiles { display: flex; justify-content: center; gap: 22px; padding: 16px 40px; }
+  .sheet-tiles div { width: 200px; } .sheet-tiles i { display: block; height: 130px; background: #e6ebf2; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+  .sheet-tiles p { display: flex; align-items: center; gap: 5px; margin: 8px 0 0; font: 400 11px/1 var(--sf); color: #7a7a7a; }
+  .sheet-tiles svg { width: 13px; height: 13px; flex: none; } .sheet-tiles svg:last-child { margin-left: auto; }
+  /* sponsors: same little app window as About (solid white) */
+  .abs.sponsor-card { border-radius: 10px; background: #FAFCFF; border: 1px solid rgba(255, 255, 255, .8);
+                  -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 24px 70px rgba(0, 40, 110, .2), 0 2px 6px rgba(0, 0, 0, .05); }
+  .win-bar.sp { left: 256px; top: 3772px; width: 1000px; }
+  .win-tools.sp { top: 4298px; left: 690px; }
+  .win-tools.sp span { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 3px; pointer-events: none; }
+  .win-tools.sp .sel { background: rgba(0, 0, 0, .07); } .win-tools.sp svg { width: 20px; height: 20px; }
+  .win-tools.sp .txt { font: 400 20px/1 Georgia, 'Times New Roman', serif; color: #666; }
+  .win-zoom.sp { left: 1124px; top: 4298px; } .win-help.sp { left: 1200px; top: 4298px; }
+  /* gentle appear-in: elements fade up a few pixels as they scroll into view (uses the separate `translate` property so hover/other transforms keep working) */
+  .rv { opacity: 0; translate: 0 22px; transition: opacity .8s ease, translate .8s cubic-bezier(.2, .8, .25, 1); }
+  .rv.in { opacity: 1; translate: 0 0; }
+  .sponsor-title { left: 0; width: 1512px; top: 3617px; text-align: center; margin: 0;
+                   font: 500 62px/1.1 var(--sf); color: #fff; }
+  .sponsor-card { left: 256px; top: 3772px; width: 1000px; height: 580px; border-radius: 30px; background: rgba(255, 255, 255, .88);
+                  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 44px; }
+  .sponsor-note { position: relative; top: -50px; margin: 0; font: 400 14px/1 Inter, sans-serif; letter-spacing: .02em; color: #9a9ea6; }
+  .logos { display: grid; grid-template-columns: repeat(3, auto); justify-content: center; align-items: center; justify-items: center; gap: 56px 110px; padding: 0 30px; }
+  .drop { position: relative; will-change: transform, opacity; }
+  .drop .cursor { position: absolute; right: -12px; bottom: -18px; width: 24px; height: 24px; pointer-events: none;
+                  opacity: var(--c, 0); filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .3)); }
+  .logo { display: flex; align-items: center; height: 48px; opacity: .62; filter: grayscale(1); transition: opacity .2s; }
+  .logo:hover { opacity: 1; }
+  .logo img { height: 100%; width: auto; display: block; }
+  .logo b { font: 600 22px/1 Inter, sans-serif; letter-spacing: -.01em; color: #6b7078; white-space: nowrap; }
+
+  .faq-title { left: 0; width: 1512px; top: 4450px; text-align: center; margin: 0;
+               font: 600 52px/60px var(--sf); letter-spacing: .01em; color: #fff; }
+  /* two text columns: heading + rule, then a list of questions with triangle bullets (click to open the answer) */
+  .faq { left: 137px; top: 4580px; width: 1238px; display: flex; gap: 72px; align-items: flex-start; }
+  .faq-col { flex: 1; min-width: 0; }
+  .faq-col h3 { margin: 0 0 26px; padding-bottom: 20px; font: 500 38px/1.1 var(--sf); letter-spacing: .02em; color: #fff; border-bottom: 1px solid rgba(255, 255, 255, .35); }
+  .q { display: block; position: relative; width: 100%; margin: 0 0 6px; padding: 12px 0 12px 46px; border: 0; background: none; text-align: left; cursor: pointer; font: inherit; color: #fff; }
+  .q::before { content: ""; position: absolute; left: 6px; top: 22px; border-style: solid; border-width: 8px 0 8px 13px; border-color: transparent transparent transparent #fff; transition: transform .2s ease; }
+  .q-text { display: block; font: 400 25px/1.3 var(--sf); transition: color .15s; }
+  .q:hover .q-text { color: #F6E7B8; }
+  .q.open .q-text { color: #F6E7B8; }
+  .q.open::before { transform: rotate(90deg); border-left-color: #F6E7B8; }
+  .q-ans { display: none; margin: 10px 0 4px; font: 400 20px/1.45 var(--sf); color: rgba(255, 255, 255, .82); }
+  .q-ans a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  .q.open .q-ans { display: block; animation: faqfade .25s ease; }
+  @keyframes faqfade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- "Sort it out" section ---------- */
+  .sw-bar { position: relative; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 16px; background: #fff; border-bottom: 1px solid #e0e0e2; }
+  .sw-bar i { width: 11px; height: 11px; border-radius: 50%; background: #dcdfe5; }
+  .sw-title { position: absolute; left: 0; right: 0; text-align: center; font: 500 13px/1 Inter, sans-serif; color: #5b5f68; pointer-events: none; }
+  .sw-people { margin-left: auto; display: flex; }
+  .sw-people b { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; margin-left: -6px; background: var(--c); }
+  .sw-zoom { position: absolute; right: 16px; bottom: 14px; z-index: 2; padding: 6px 10px; border-radius: 6px; background: #fff; border: 1px solid #e0e0e2;
+             font: 500 12px/1 Inter, sans-serif; color: #5b5f68; cursor: pointer; }
+  .sw-zoom:hover { background: #f6f6f7; }
+  .bear { position: fixed; right: 32px; bottom: 22px; width: 105px; z-index: 40; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .bear img { display: block; width: 100%; height: auto; }
+  .bear .blink { position: absolute; left: 0; top: 0; opacity: 0; animation: blink 4.2s infinite; }
+  @keyframes blink { 0%, 93%, 100% { opacity: 0; } 94.5%, 97% { opacity: 1; } }
+  .bear.hit img:not(.blink) { animation: bearHit .28s ease; }
+  @keyframes bearHit { 30% { transform: translateY(2px) scale(.96, .94); } 60% { transform: translateY(-3px) rotate(-2deg); } }
+  .bear-say { position: absolute; right: 4px; bottom: calc(100% + 12px); width: max-content; max-width: 180px; padding: 8px 12px; border-radius: 12px; background: #2b2b2b; color: #fff;
+    font: 500 12px/1.25 'Space Mono', ui-monospace, Menlo, monospace; text-align: center; pointer-events: none; opacity: 0; transform: translateY(6px) scale(.94); transform-origin: 85% 100%;
+    transition: opacity .18s ease, transform .18s ease; }
+  .bear-say::after { content: ''; position: absolute; right: 36px; top: 100%; border: 6px solid transparent; border-top-color: #2b2b2b; border-bottom: 0; }
+  .bear-say.on { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .bear .blink { animation: none; } }
+  .sw-hint { position: absolute; left: 16px; bottom: 14px; z-index: 2; padding: 6px 10px; border-radius: 6px; background: rgba(255, 255, 255, .85);
+             border: 1px solid #e0e0e2; font: 400 11.5px/1 Inter, sans-serif; color: #8b8f98; pointer-events: none; }
+
+  /* Figma-style canvas: gray board, white frames with a name above, gray image boxes, selection handles, live cursors.
+     The board is bigger than the window, so it scrolls both ways. */
+  .sw-scroll { position: relative; height: 536px; overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+               background-color: #ececed; background-image: radial-gradient(#d2d3d7 1.1px, transparent 1.3px); background-size: 24px 24px; }
+  .sw-scroll.dragging, .sw-scroll.dragging * { cursor: grabbing !important; }
+  .sw-canvas { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform; }
+  .frame-label { position: absolute; font: 400 12px/1 Inter, sans-serif; color: #8b8f98; white-space: nowrap; pointer-events: none; }
+  .frame { position: absolute; width: 360px; padding: 16px; background: #fff; cursor: default; }
+  .frame:hover, .frame.sel { outline: 1.5px solid #0d99ff; }
+  .frame .hd { position: absolute; width: 7px; height: 7px; background: #fff; border: 1.5px solid #0d99ff; display: none; }
+  .frame.sel .hd, .frame.sel .dim { display: block; }
+  .hd.tl { left: -4.5px; top: -4.5px; } .hd.tr { right: -4.5px; top: -4.5px; }
+  .hd.bl { left: -4.5px; bottom: -4.5px; } .hd.br { right: -4.5px; bottom: -4.5px; }
+  .frame .dim { position: absolute; left: 50%; bottom: -30px; transform: translateX(-50%); display: none; white-space: nowrap;
+                background: #0d99ff; color: #fff; font: 500 11px/1 Inter, sans-serif; padding: 4px 7px; border-radius: 3px; }
+  .frame .grid { display: grid; grid-template-columns: repeat(4, 76px); gap: 12px 8px; }
+  .m .ph { display: block; width: 76px; height: 88px; border-radius: 2px; background: #d9d9d9; object-fit: cover; }
+  .m p { margin: 6px 0 0; display: flex; align-items: center; gap: 4px; font: 400 10px/1 Inter, sans-serif; color: #9aa0aa; }
+  .m p::before { content: ""; width: 9px; height: 9px; border-radius: 2px; border: 1.2px solid #b9bec7; flex: none; }
+  .fcursor { position: absolute; pointer-events: none; animation: fdrift 7s ease-in-out infinite alternate; }
+  .fcursor svg { width: 18px; height: 18px; fill: var(--c); stroke: #fff; stroke-width: 1.2; }
+  .fcursor span { position: absolute; left: 14px; top: 16px; padding: 3px 7px; border-radius: 3px; background: var(--c); color: #fff;
+                  font: 500 11px/1 Inter, sans-serif; white-space: nowrap; }
+  @keyframes fdrift { to { transform: translate(26px, -14px); } }
+  @media (prefers-reduced-motion: reduce) { .fcursor { animation: none; } }
+
+  /* ---------- footer ---------- */
+  .footer { left: 0; top: 0; width: 1512px; height: 629px; background: linear-gradient(180deg, #0078E8 0%, #C3DCF4 100%); overflow: hidden; }
+  .fcol { top: 6320px; display: flex; flex-direction: column; gap: 30px; font: 500 24px/29px var(--hn); color: #fff; }
+  .fhead { left: 0; width: 1512px; top: 45px; margin: 0; text-align: center; font: 500 22px/1.2 var(--hn); color: #fff; letter-spacing: -.01em; }
+  .fheart { display: inline-block; width: .95em; height: .95em; vertical-align: -.1em; margin: 0 .12em; }
+  .fteam { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .22em; }
+  .fteam:hover { opacity: .85; }
+  .fstrip { left: 0; top: 117px; width: 1512px; height: 120px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; cursor: grab; overscroll-behavior-x: contain; background: rgba(255, 255, 255, .16);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+  .fstrip::-webkit-scrollbar { display: none; }
+  .fstrip.drag { cursor: grabbing; user-select: none; }
+  .ftrack { display: flex; align-items: center; height: 100%; width: max-content; }
+  .fmem { display: flex; align-items: center; gap: 16px; margin-right: 64px; color: #fff; white-space: nowrap; }
+  .fnm { font: 500 19px/1.2 var(--hn); }
+  .frl { margin-top: 4px; font: 400 14px/1.2 Inter, sans-serif; color: rgba(255, 255, 255, .72); }
+  .fph { flex: none; width: 70px; height: 70px; overflow: hidden; background: #cfe6ff;
+    border-radius: 50%; }
+  .fph img, .fph svg { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .fconnect { left: 0; width: 1512px; top: 269px; display: flex; justify-content: center; align-items: baseline; gap: 34px; font: 500 18px/29px var(--hn); color: #fff; }
+  .fconnect span { color: rgba(255, 255, 255, .5); font-size: 16px; }
+  .fconnect a { background: linear-gradient(#fff, #fff) left bottom / 0 1.5px no-repeat; transition: background-size .2s; }
+  .fconnect a:hover { background-size: 100% 1.5px; }
+  .fcol span { color: rgba(255, 255, 255, .5); font-size: 16px; }
+  .fcol a { font-size: 18px; width: max-content; background: linear-gradient(#fff, #fff) left bottom / 0 1.5px no-repeat; transition: background-size .2s; }
+  .fcol a:hover { background-size: 100% 1.5px; }
+  .wordmark { left: 146px; top: 351px; width: 1210px; height: 237px; opacity: .62; }
+
+
+
+  /* ---------- About as a little app window: title bar, a text note and a scatter of captioned image tiles ---------- */
+  .about-card { left: 296px; width: 920px; height: 560px; background: rgba(250, 252, 255, .81); border: 1px solid rgba(255, 255, 255, .8); border-radius: 10px;
+                -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); box-shadow: 0 24px 70px rgba(0, 40, 110, .2), 0 2px 6px rgba(0, 0, 0, .05); }
+  .win-bar { left: 296px; top: 924px; width: 920px; height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 10px; box-sizing: border-box; font: 400 14px/1 var(--sf); color: #555; pointer-events: none; }
+  .win-dots { display: flex; gap: 5px; } .win-dots i { width: 15px; height: 15px; border-radius: 50%; border: 1px solid #6b6b6b; }
+  .win-menu { display: flex; flex-direction: column; gap: 3px; margin: 0 4px 0 2px; } .win-menu i { display: block; height: 1px; background: #777; width: 24px; } .win-menu i:nth-child(2) { width: 19px; } .win-menu i:nth-child(3) { width: 14px; }
+  .win-title { display: flex; align-items: center; gap: 6px; } .win-title svg { width: 15px; height: 15px; }
+  .win-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .win-av { display: flex; } .win-av b { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid #fff; margin-left: -6px; } .win-av b:first-child { margin-left: 0; }
+  .win-btn { padding: 6px 10px; border-radius: 3px; background: #6B93F5; color: #fff; }
+  .win-tools { left: 690px; top: 1430px; width: 132px; display: flex; flex-direction: row; align-items: center; justify-content: space-between; z-index: 6; }
+  .win-tools .tool { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 3px; cursor: pointer; user-select: none; transition: background .15s; }
+  .win-tools .tool:hover { background: rgba(0, 0, 0, .04); } .win-tools .tool.sel { background: rgba(0, 0, 0, .07); } .win-tools svg { width: 20px; height: 20px; }
+  .win-tools .txt { font: 400 20px/1 Georgia, 'Times New Roman', serif; color: #666; }
+  .win-zoom { left: 1084px; top: 1430px; width: 66px; height: 36px; display: flex; align-items: center; justify-content: flex-end; font: 400 15px/1 var(--sf); color: #777; pointer-events: none; }
+  .win-help { left: 1160px; top: 1430px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, .85); border: 1px solid rgba(0, 0, 0, .06); box-shadow: 0 1px 4px rgba(0, 0, 0, .1); font: 300 20px/1 var(--sf); color: #6f6f73; pointer-events: none; }
+  /* clickable tools: the layer above the About window where text notes and comments are dropped */
+  .win-canvas { left: 296px; top: 968px; width: 920px; height: 452px; z-index: 4; pointer-events: none; }
+  .win-canvas.on { pointer-events: auto; cursor: crosshair; } .win-canvas.on.t-text { cursor: text; }
+  .win-note { position: absolute; min-width: 90px; max-width: 320px; padding: 3px 5px; font: 400 15px/1.3 var(--sf); color: #4a4a4c; outline: 1px dashed rgba(60, 90, 200, .45); outline-offset: 1px; pointer-events: auto; cursor: text; white-space: pre-wrap; }
+  .win-note:not(:focus) { outline-color: transparent; }
+  .win-note:empty::before { content: attr(data-ph); color: #9a9aa0; }
+  .win-cmt { position: absolute; display: flex; align-items: flex-start; gap: 6px; padding: 7px 10px 7px 8px; max-width: 260px; background: #fff; border-radius: 14px 14px 14px 3px; box-shadow: 0 2px 10px rgba(0, 20, 80, .18); font: 400 14px/1.3 var(--sf); color: #3d3d40; pointer-events: auto; }
+  .win-cmt svg { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+  .win-cmt span { outline: none; min-width: 80px; cursor: text; white-space: pre-wrap; } .win-cmt span:empty::before { content: attr(data-ph); color: #9a9aa0; }
+  .ab-head { left: 344px; top: 1008px; margin: 0; font: 600 26px/1.2 var(--sf); letter-spacing: -.01em; color: #4a4a4c; }
+  .about-body { left: 344px; top: 1058px; width: 365px; font: 400 15px/23px var(--sf); letter-spacing: 0; color: #5f5f62; }
+  .ab-group { left: 760px; top: 1010px; font: 600 15px/1 var(--sf); color: #4a4a4c; }
+  .ab-tile { overflow: hidden; background: #e9eef4; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+  .ab-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ab-tile.a { left: 760px; top: 1046px; width: 224px; height: 157px; }
+  .ab-tile.b { left: 944px; top: 1128px; width: 205px; height: 138px; }
+  .ab-tile.c { left: 785px; top: 1244px; width: 66px; height: 74px; background: transparent; box-shadow: none; }
+  .ab-tile.c img { object-fit: contain; }
+  .ab-cap { display: flex; align-items: center; gap: 5px; font: 400 11px/1 var(--sf); color: #7a7a7a; pointer-events: none; }
+  .ab-cap svg { width: 13px; height: 13px; flex: none; } .ab-cap svg:last-child { margin-left: auto; width: 14px; height: 14px; }
+  .ab-cap.a { left: 760px; top: 1209px; width: 150px; }
+  .ab-cap.b { left: 944px; top: 1272px; width: 205px; }
+</style>
+</head>
+<body>
+<footer class="reveal" id="reveal">
+  <div class="rv-inner" id="rvInner">
+    <div class="abs footer"></div>
+    <h3 class="abs fhead">Made with <svg class="fheart" viewBox="0 0 24 24" aria-label="love"><path d="M12 21.2c-.3 0-.6-.1-.8-.3C6.4 17 2.5 13.6 2.5 9.4 2.5 6.4 4.8 4.3 7.4 4.3c1.9 0 3.5 1 4.6 2.6 1.1-1.6 2.7-2.6 4.6-2.6 2.6 0 4.9 2.1 4.9 5.1 0 4.2-3.9 7.6-8.7 11.5-.2.2-.5.3-.8.3z" fill="#fff"/></svg> by the <a class="fteam" href="https://uoftblueprint.org" target="_blank" rel="noopener">Blueprint Team</a></h3>
+    <div class="abs fstrip"><div class="ftrack" id="footTeam"></div></div>
+    <div class="abs fconnect">
+      <span>Connect with Us</span>
+      <a href="#">Instagram</a>
+      <a href="#">Email</a>
+      <a href="#">LinkedIn</a>
+      <a href="#">Join our Discord</a>
+    </div>
+    <img class="abs wordmark" src="assets/blueprint-wordmark.png" alt="blueprint">
+  </div>
+</footer>
+<div class="page" id="top">
+  <div class="abs scene" role="img" aria-label="Illustrated sky and meadow with polar bear stickers and the Hack 4 Good wordmark"></div>
+
+  <nav class="nav" id="nav">
+    <div class="nav-pill">
+      <span class="nav-hl" aria-hidden="true"></span>
+      <a href="#top" aria-label="Home"><img src="assets/blueprint-mark.png" alt="UofT Blueprint"></a>
+      <a href="#top">Home</a>
+      <a href="#about">About</a>
+      <a href="#sponsors">Sponsors</a>
+      <a href="#faq" class="sf">FAQ</a>
+    </div>
+  </nav>
+
+  <h1 class="abs" style="left:-9999px">Hack for Good 2027</h1>
+  <div class="abs skytint" aria-hidden="true"></div>
+  <div class="abs sky" id="sky" aria-hidden="true"></div>
+  <img class="abs title" src="assets/hack4good-title-2.png" alt="Hack 4 Good">
+  <div class="abs date">February 5–7, 2027</div>
+  <a class="abs apply" href="#apply">APPLY NOW</a>
+  <div class="abs main-sp"><p>Proudly supported by our main sponsors</p><div class="mwrap"><div class="row" id="mainSp"></div></div></div>
+
+  <section id="about">
+    <div class="abs about-card"></div>
+    <div class="abs win-bar"><span class="win-dots"><i></i><i></i><i></i></span><span class="win-menu"><i></i><i></i><i></i></span><span class="win-title"><svg viewBox="0 0 20 20" fill="none" stroke="#666" stroke-width="1.4"><rect x="2.5" y="3.5" width="9" height="9" rx="1"/><rect x="8.5" y="8" width="9" height="8.5" rx="1"/></svg>Hack for Good 2027</span>
+      <span class="win-right"><span class="win-share">Share</span><span class="win-btn">+ Join</span></span></div>
+    <div class="abs win-canvas" id="winCanvas"></div>
+    <div class="abs win-tools"><span class="tool sel" data-tool="select" role="button" tabindex="0" aria-label="Select" aria-pressed="true" title="Select"><svg viewBox="0 0 20 20" fill="none" stroke="#666" stroke-width="1.2" stroke-linejoin="round"><path d="M5 3.5l10.5 5.8-4.6 1.3-2 4.6z"/></svg></span><span class="tool txt" data-tool="text" role="button" tabindex="0" aria-label="Text" aria-pressed="false" title="Text">T</span><span class="tool cmt" data-tool="comment" role="button" tabindex="0" aria-label="Comment" aria-pressed="false" title="Comment"><svg viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="1.3" stroke-linejoin="round"><path d="M12 3.5c4.7 0 8.5 3.4 8.5 7.6S16.7 18.7 12 18.7c-1 0-1.9-.1-2.8-.4L4.5 20l1.2-3.6C4.3 15.2 3.5 13.2 3.5 11.1 3.5 6.9 7.3 3.5 12 3.5z"/></svg></span></div>
+    <div class="abs win-zoom">100%</div><div class="abs win-help">?</div>
+    <h2 class="abs ab-head">About</h2>
+    <p class="abs about-body">Hack for Good is a social impact hackathon hosted by Blueprint at the University of Toronto. Blueprint is a student-led organization dedicated to making technology more accessible by developing software for nonprofits and underserved communities.
+
+Through Hack for Good, we bring together students from diverse backgrounds to explore the intersection of technology and social good, collaborate on real-world challenges, and develop solutions that address the needs of our communities.</p>
+    <div class="abs ab-tile a"><img src="assets/about-1.jpg" alt="Blueprint members at an event"></div>
+    <div class="abs ab-cap a"><svg viewBox="0 0 20 20" fill="none" stroke="#7a7a7a" stroke-width="1.4"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><circle cx="7" cy="8" r="1.4"/><path d="M3 15l4.5-4.5 3 3 2-2L17 15"/></svg><span>hackathon.jpg</span><svg viewBox="0 0 24 24" fill="none" stroke="#6f8cf0" stroke-width="2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></div>
+    <div class="abs ab-tile c"><img src="assets/bear-sticker.png" alt=""></div>
+    <div class="abs ab-tile b"><img src="assets/about-2.jpg" alt="Open Q/A session"></div>
+    <div class="abs ab-cap b"><svg viewBox="0 0 20 20" fill="none" stroke="#7a7a7a" stroke-width="1.4"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><circle cx="7" cy="8" r="1.4"/><path d="M3 15l4.5-4.5 3 3 2-2L17 15"/></svg><span>open-qa.jpg</span><svg viewBox="0 0 24 24" fill="none" stroke="#6f8cf0" stroke-width="2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></div>
+  </section>
+
+  <div class="abs fld-hint" aria-hidden="true"><span>Click to see this year's tracks</span><svg viewBox="0 0 60 64" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M34 3C10 14 8 38 27 54"/><path d="M17 48l10 7 8-11"/></svg></div>
+  <div class="abs fld-row" aria-label="Folders">
+    <button class="abs fld" style="left:250px;top:1955px" data-fld="schedule"><img src="assets/folder.png" alt=""><span>Track 1</span></button>
+    <button class="abs fld" style="left:250px;top:2098px" data-fld="tracks"><img src="assets/folder.png" alt=""><span>Track 2</span></button>
+    <button class="abs fld" style="left:250px;top:2241px" data-fld="prizes"><img src="assets/folder.png" alt=""><span>Track 3</span></button>
+  </div>
+
+  <div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-hidden="true" aria-labelledby="sheetTitle">
+  <div class="sheet-bar"><button class="sheet-dots" id="sheetX" aria-label="Close"><i></i><i></i><i></i></button><span class="win-menu"><i></i><i></i><i></i></span><span class="sheet-name"><svg viewBox="0 0 20 20" fill="none" stroke="#666" stroke-width="1.4"><rect x="2.5" y="3.5" width="9" height="9" rx="1"/><rect x="8.5" y="8" width="9" height="8.5" rx="1"/></svg><span id="sheetTitle"></span></span>
+    <span class="sheet-right"><span>Share</span><span class="sheet-btn">+ Join</span></span></div>
+  <div class="sheet-body" id="sheetBody"></div>
+  <div class="sheet-tiles"><div><i></i><p><svg viewBox="0 0 20 20" fill="none" stroke="#7a7a7a" stroke-width="1.4"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><circle cx="7" cy="8" r="1.4"/><path d="M3 15l4.5-4.5 3 3 2-2L17 15"/></svg><span>screenshot-1.png</span><svg viewBox="0 0 24 24" fill="none" stroke="#6f8cf0" stroke-width="2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></p></div><div><i></i><p><svg viewBox="0 0 20 20" fill="none" stroke="#7a7a7a" stroke-width="1.4"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><circle cx="7" cy="8" r="1.4"/><path d="M3 15l4.5-4.5 3 3 2-2L17 15"/></svg><span>screenshot-2.png</span><svg viewBox="0 0 24 24" fill="none" stroke="#6f8cf0" stroke-width="2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></p></div><div><i></i><p><svg viewBox="0 0 20 20" fill="none" stroke="#7a7a7a" stroke-width="1.4"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><circle cx="7" cy="8" r="1.4"/><path d="M3 15l4.5-4.5 3 3 2-2L17 15"/></svg><span>demo.mp4</span><svg viewBox="0 0 24 24" fill="none" stroke="#6f8cf0" stroke-width="2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></p></div></div>
+</div>
+
+  <section id="sponsors">
+    <div class="abs lower"></div>
+    <div class="abs seabed" aria-hidden="true"></div>
+    <div class="abs uw" id="uw" aria-hidden="true"><div class="rays"></div></div>
+    <div class="abs scene2"></div>
+    <div class="abs pond-video" id="pondVideo" role="button" aria-label="Play video"><video playsinline loop muted preload="none"></video><span class="play"></span></div>
+    <h2 class="abs sponsor-title">Thank you to our sponsors!</h2>
+    <div class="abs sponsor-card">
+      <p class="sponsor-note">Proudly supported by</p>
+      <div class="logos" id="logos"></div>
+    </div>
+    <div class="abs win-bar sp"><span class="win-dots"><i></i><i></i><i></i></span><span class="win-menu"><i></i><i></i><i></i></span><span class="win-title"><svg viewBox="0 0 20 20" fill="none" stroke="#666" stroke-width="1.4"><rect x="2.5" y="3.5" width="9" height="9" rx="1"/><rect x="8.5" y="8" width="9" height="8.5" rx="1"/></svg>Sponsors</span>
+      <span class="win-right"><span class="win-share">Share</span><span class="win-btn">+ Join</span></span></div>
+    <div class="abs win-tools sp"><span class="sel"><svg viewBox="0 0 20 20" fill="none" stroke="#666" stroke-width="1.2" stroke-linejoin="round"><path d="M5 3.5l10.5 5.8-4.6 1.3-2 4.6z"/></svg></span><span class="txt">T</span><span><svg viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="1.3" stroke-linejoin="round"><path d="M12 3.5c4.7 0 8.5 3.4 8.5 7.6S16.7 18.7 12 18.7c-1 0-1.9-.1-2.8-.4L4.5 20l1.2-3.6C4.3 15.2 3.5 13.2 3.5 11.1 3.5 6.9 7.3 3.5 12 3.5z"/></svg></span></div>
+    <div class="abs win-zoom sp">100%</div><div class="abs win-help sp">?</div>
+  </section>
+
+  <section id="faq">
+    <h2 class="abs faq-title">FAQ</h2>
+    <div class="abs faq" id="faqList"></div>
+  </section>
+
+
+</div>
+<div id="revealGap" aria-hidden="true"></div>
+
+<script>
+  // Scale the 1512px-wide design to fit the window, like the Figma prototype does.
+  const page = document.querySelector('.page');
+  const nav = document.getElementById('nav');
+  function fit() {
+    const z = document.documentElement.clientWidth / 1512;
+    page.style.zoom = z;
+    document.getElementById('rvInner').style.zoom = z;
+    const fh = 629 * z; document.getElementById('reveal').style.height = fh + 'px'; document.getElementById('revealGap').style.height = fh + 'px';
+  }
+  addEventListener('resize', fit); fit();
+  addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 120), { passive: true });
+
+  // Placeholder video: until a file is set here it just shows the poster. Put a path (e.g. 'assets/intro.mp4') to make the play button work.
+  const VIDEO_SRC = '';
+  const pv = document.getElementById('pondVideo'), pvEl = pv.querySelector('video');
+  if (VIDEO_SRC) pvEl.src = VIDEO_SRC;
+  pv.addEventListener('click', () => {
+    if (!VIDEO_SRC) return;
+    if (pvEl.paused) { pvEl.play(); pv.classList.add('playing'); } else { pvEl.pause(); pv.classList.remove('playing'); }
+  });
+
+  // Footer team strip: replace the names, and add a photo path as the 3rd item (e.g. ['Jane Doe', 'Developer', 'assets/team/jane.jpg']) to show a real photo instead of the placeholder silhouette.
+  const team = [
+    ['Name Surname', 'Developer'], ['Name Surname', 'Product Designer'], ['Name Surname', 'Socials'], ['Name Surname', 'Outreach'],
+    ['Name Surname', 'Developer'], ['Name Surname', 'Product Designer'], ['Name Surname', 'Logistics'], ['Name Surname', 'Marketing'],
+  ];
+  const phBg = ['#bcd9ff', '#ffd9b8', '#d6c8ff', '#c4efd8', '#ffc9d6', '#fff0b3'];
+  const silhouette = c => `<svg viewBox="0 0 70 70"><rect width="70" height="70" fill="${c}"/><circle cx="35" cy="28" r="12" fill="#fff" opacity=".85"/><path d="M10 70c0-17 11-27 25-27s25 10 25 27z" fill="#fff" opacity=".85"/></svg>`;
+  const memHtml = team.map(([n, role, img], i) =>
+    `<div class="fmem"><div class="fph">${img ? `<img src="${img}" alt="${n}">` : silhouette(phBg[i % phBg.length])}</div><div><div class="fnm">${n}</div><div class="frl">${role}</div></div></div>`).join('');
+  document.getElementById('footTeam').innerHTML = memHtml + memHtml;   // doubled so the strip scrolls seamlessly
+
+  // Footer strip: drifts slowly by itself; drag it, swipe it or use a trackpad / shift+wheel to scroll sideways. It loops in both directions.
+  (() => {
+    const strip = document.querySelector('.fstrip'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let pos = 0, busy = false, drag = null, idle;
+    const half = () => strip.scrollWidth / 2;
+    const wrap = () => { const h = half(); if (strip.scrollLeft >= h) strip.scrollLeft -= h; else if (strip.scrollLeft < 1) strip.scrollLeft += h; };
+    strip.scrollLeft = 1;
+    strip.addEventListener('scroll', wrap, { passive: true });
+    strip.addEventListener('mouseenter', () => busy = true);
+    strip.addEventListener('mouseleave', () => { if (!drag) busy = false; });
+    strip.addEventListener('touchstart', () => busy = true, { passive: true });
+    strip.addEventListener('touchend', () => { clearTimeout(idle); idle = setTimeout(() => busy = false, 1500); }, { passive: true });
+    strip.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; drag = { x: e.clientX, l: strip.scrollLeft }; strip.setPointerCapture(e.pointerId); strip.classList.add('drag'); });
+    strip.addEventListener('pointermove', e => { if (drag) strip.scrollLeft = drag.l - (e.clientX - drag.x) * (strip.offsetWidth / strip.getBoundingClientRect().width); });
+    const end = () => { drag = null; strip.classList.remove('drag'); };
+    strip.addEventListener('pointerup', end); strip.addEventListener('pointercancel', end);
+    (function tick() {
+      if (busy || drag || reduce) pos = strip.scrollLeft; else { pos += .6; if (pos >= half()) pos -= half(); strip.scrollLeft = pos; }
+      requestAnimationFrame(tick);
+    })();
+  })();
+
+  // Sponsor logos: put an image path as the 2nd item (e.g. 'assets/sponsors/acme.png') to replace the placeholder name.
+  const cursorSvg = '<svg class="cursor" viewBox="0 0 24 24" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M7 13V8a1.6 1.6 0 0 1 3.2 0v3.2V6.2a1.6 1.6 0 0 1 3.2 0V11V7a1.6 1.6 0 0 1 3.2 0v4.6V9.4a1.6 1.6 0 0 1 3.2 0V15c0 3.3-2.3 5.6-5.4 5.6h-1.6c-2.2 0-3.6-1-4.8-2.7L5.4 14.8c-.7-1 .5-2.3 1.7-1.5z"/></svg>';
+  const sponsors = [
+    ['Sponsor 1', null], ['Sponsor 2', null], ['Sponsor 3', null],
+    ['Sponsor 4', null], ['Sponsor 5', null], ['Sponsor 6', null],
+  ];
+  const icons = [
+    '<circle cx="12" cy="12" r="9"/>',
+    '<rect x="4" y="4" width="16" height="16" rx="3"/>',
+    '<path d="M12 3l9 9-9 9-9-9z"/>',
+    '<path d="M12 4l9 16H3z"/>',
+    '<path d="M12 3l2.6 6.2 6.4.5-4.9 4.2 1.6 6.4L12 17l-5.7 3.3 1.6-6.4L3 9.7l6.4-.5z"/>',
+    '<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/>',
+  ];
+  document.getElementById('mainSp').innerHTML = sponsors.map(([name, src], i) =>
+    `<div class="m">${src ? `<img src="${src}" alt="${name}">` : `<svg viewBox="0 0 24 24" fill="#fff" role="img" aria-label="${name}">${icons[i % icons.length]}</svg>`}</div>`).join('');
+  (function(){ const r = document.getElementById('mainSp'); r.innerHTML += r.innerHTML; r.innerHTML += r.innerHTML; })();
+  document.getElementById('logos').innerHTML = sponsors.map(([name, src]) =>
+    `<div class="drop"><div class="logo">${src ? `<img src="${src}" alt="${name}">` : `<b>${name}</b>`}</div>${cursorSvg}</div>`).join('');
+
+  // "Drop it in" effect: logos get dragged in by a cursor and land in the row, scrubbed by scroll position.
+  // Scroll progress of an element: 0 = it enters the bottom of the window, 1 = it leaves the top. Works with the zoomed page.
+  function progressOf(el) {
+    const k = page.getBoundingClientRect().width / page.offsetWidth, z = parseFloat(page.style.zoom) || 1, s = z / k;
+    const r = el.getBoundingClientRect();
+    return (innerHeight - r.top * s) / (innerHeight + r.height * s);
+  }
+  const drops = [...document.querySelectorAll('#logos .drop')];
+  const sponsorCard = document.querySelector('.sponsor-card');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Each logo starts just off the left or right edge of the screen, slides in, then drops straight down into its spot (scrubbed by scroll). Never rotated.
+  const ease = t => 1 - Math.pow(1 - t, 3), easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, clamp01 = t => Math.min(1, Math.max(0, t));
+  let bases = [];
+  function measureDrops() {
+    const k = page.getBoundingClientRect().width / page.offsetWidth, pr = page.getBoundingClientRect();
+    drops.forEach(el => el.style.transform = 'none');
+    bases = drops.map(el => { const r = el.getBoundingClientRect(); return (r.left + r.width / 2 - pr.left) / k; });
+    updateDrops();
+  }
+  function updateDrops() {
+    const p = reduceMotion ? 1 : progressOf(sponsorCard), W = page.offsetWidth;
+    drops.forEach((el, i) => {
+      const a = .02 + i * .03, t = clamp01((p - a) / .3);
+      const fromLeft = i % 2 === 0, bx = bases[i] != null ? bases[i] : W / 2;
+      const startX = fromLeft ? -bx - 140 : W - bx + 140;          // just outside the screen edge
+      const xE = ease(clamp01(t / .62)), yE = easeIO(clamp01((t - .28) / .72));
+      const dy = -230;                                              // starts high, then goes down
+      el.style.transform = `translate(${startX * (1 - xE)}px, ${dy * (1 - yE)}px)`;
+      el.style.opacity = Math.min(1, t * 6);
+      el.style.setProperty('--c', t >= 1 ? 0 : t < .85 ? 1 : (1 - t) / .15);
+    });
+  }
+  addEventListener('scroll', updateDrops, { passive: true }); addEventListener('resize', () => requestAnimationFrame(measureDrops)); measureDrops();
+
+  // Nav: highlight the tab for the section being viewed, and make the tabs scroll to the right place.
+  // (The sections are absolutely positioned, so we scroll to a known element in each one.)
+  const navLinks = [...document.querySelectorAll('.nav-pill a')].filter(a => !a.querySelector('img'));
+  const navHl = document.querySelector('.nav-hl');
+  const spy = { top: null, about: '.about-card', sponsors: '.sponsor-title', faq: '.faq-title' };
+  const sectionTop = id => spy[id] ? document.querySelector(spy[id]).offsetTop : 0;
+  const zoomNow = () => parseFloat(page.style.zoom) || 1;
+  let currentSection = null;
+  function updateNav(force) {
+    const z = zoomNow(), probe = scrollY / z + innerHeight / z * .4;
+    let cur = 'top';
+    for (const id in spy) if (sectionTop(id) - 100 <= probe) cur = id;
+    if (cur === currentSection && !force) return;
+    currentSection = cur;
+    navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + cur));
+    const a = navLinks.find(l => l.classList.contains('active'));
+    if (a) { navHl.style.width = (a.offsetWidth + 28) + 'px'; navHl.style.transform = `translateX(${a.offsetLeft - 14}px)`; }
+  }
+  addEventListener('scroll', () => updateNav(), { passive: true });
+  addEventListener('resize', () => updateNav(true));
+  updateNav(true); requestAnimationFrame(() => navHl.classList.add('ready'));
+  if (document.fonts) document.fonts.ready.then(() => updateNav(true));
+  document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
+    const id = a.getAttribute('href').slice(1);
+    if (!(id in spy)) return;
+    e.preventDefault();
+    scrollTo({ top: id === 'top' ? 0 : (sectionTop(id) - 150) * zoomNow(), behavior: 'smooth' });
+  }));
+
+  // FAQ: questions on the left, the selected answer on the right
+  const faqGroups = [
+    ['Getting started', [
+      ['Who can come?', 'Hack for Good is open to all students across Canada!'],
+      ['How much coding experience is required?', '[Answer coming soon]'],
+      ['Do I need a team to participate?', '[Answer coming soon]'],
+      ['How much does it cost to attend?', '[Answer coming soon]'],
+      ['I have more questions...', 'For further questions, send us an email at <a href="mailto:contact@uoftblueprint.org">contact@uoftblueprint.org</a>'],
+    ]],
+    ['The event', [
+      ['Where is Hack for Good?', '[Answer coming soon]'],
+      ['When does Hack for Good take place?', 'Hack for Good runs February 5–7, 2027.'],
+      ['What do I get out of this experience?', '[Answer coming soon]'],
+      ['What prizes are offered?', '[Answer coming soon]'],
+      ['Can I attend Hack for Good virtually?', '[Answer coming soon]'],
+      ['Will food be provided?', '[Answer coming soon]'],
+      ['Will there be overnight accommodations?', '[Answer coming soon]'],
+    ]],
+  ];
+  const list = document.getElementById('faqList');
+  const rows = [];
+  faqGroups.forEach(([title, items]) => {
+    const col = document.createElement('div'); col.className = 'faq-col';
+    col.innerHTML = `<h3>${title}</h3>`;
+    items.forEach(([q, a]) => {
+      const el = document.createElement('div');
+      el.className = 'q'; el.setAttribute('role', 'button'); el.tabIndex = 0; el.setAttribute('aria-expanded', 'false');
+      el.innerHTML = `<span class="q-text">${q}</span><span class="q-ans">${a}</span>`;
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
+      el.addEventListener('click', e => {
+        if (e.target.closest('a')) return;
+        const open = !el.classList.contains('open');
+        rows.forEach(r => { r.classList.remove('open'); r.setAttribute('aria-expanded', 'false'); });
+        if (open) { el.classList.add('open'); el.setAttribute('aria-expanded', 'true'); }
+      });
+      col.appendChild(el); rows.push(el);
+    });
+    list.appendChild(col);
+  });
+  rows[0].click();
+</script>
+<div class="bear" id="bear" role="button" aria-label="Poke the bear"><div class="bear-say" id="bearSay" aria-live="polite"></div><img src="assets/blu.png" alt=""><img class="blink" src="assets/blu-blink.png" alt=""></div>
+<script>
+  // Poke the bear: each click makes him say something (cycles in random order), bubble fades after a couple of seconds.
+  (() => {
+    const bear = document.getElementById('bear'), say = document.getElementById('bearSay');
+    const lines = ['why are you clicking on me?', 'hey >:(', 'what?', 'ow that hurts', "why don't you explore the rest of the site?", 'stop that!', "i'm not a button"];
+    const firstLine = 'Applications close on January 10!';
+    let queue = [], last = '', timer, firstDone = false;
+    bear.addEventListener('click', () => {
+      if (!firstDone) { firstDone = true; last = firstLine; }
+      else {
+        if (!queue.length) { queue = lines.filter(l => l !== last).sort(() => Math.random() - .5); }
+        last = queue.pop();
+      }
+      say.textContent = last; say.classList.add('on');
+      bear.classList.remove('hit'); void bear.offsetWidth; bear.classList.add('hit');
+      clearTimeout(timer); timer = setTimeout(() => say.classList.remove('on'), 2600);
+    });
+  })();
+
+  /* ASCII clouds */
+  (function(){
+    const sky = document.getElementById('sky'); if (!sky) return;
+    const ramp = ' ..,:;+*o';
+    function rnd(seed){ let t = seed; return () => (t = (t * 16807) % 2147483647) / 2147483647; }
+    function cloud(cols, rows, seed){
+      const r = rnd(seed);
+      const puffs = [];
+      const n = 6 + Math.floor(r() * 3);
+      for (let i = 0; i < n; i++) {
+        const t = (i + .5) / n, cx = cols * (.12 + .76 * t), size = rows * (.26 + .3 * Math.sin(Math.PI * t) * (.7 + r() * .6));
+        puffs.push([cx, rows * .78 - size * .7, size * 1.5, size]);
+      }
+      let out = '';
+      for (let y = 0; y < rows; y++) {
+        let line = '';
+        for (let x = 0; x < cols; x++) {
+          let d = 0;
+          for (const [cx, cy, rx, ry] of puffs) { const dx = (x - cx) / rx, dy = (y - cy) / ry, v = 1 - (dx * dx + dy * dy); if (v > d) d = v; }
+          // flat-ish base, slightly lighter at the bottom edge
+          if (y > rows * .8) d *= 1 - (y - rows * .8) / (rows * .2);
+          d += (r() - .5) * .12;
+          const k = Math.max(0, Math.min(ramp.length - 1, Math.floor(Math.pow(Math.max(d, 0), .8) * ramp.length)));
+          line += ramp[k];
+        }
+        out += line.replace(/\s+$/, '') + '\n';
+      }
+      return out;
+    }
+    // [top, cols, rows, seed, duration s, delay s, opacity]
+    const defs = [[300, 70, 20, 11, 170, -30, .55], [90, 90, 24, 23, 210, -120, .5], [430, 56, 16, 37, 150, -80, .5], [30, 60, 16, 51, 190, -160, .45]];
+    sky.innerHTML = defs.map(([t, c, rw, sd, du, dl, op]) => `<pre style="top:${t}px;animation-duration:${du}s;animation-delay:${dl}s;opacity:${op}">${cloud(c, rw, sd)}</pre>`).join('');
+  })();
+
+  /* underwater bubbles */
+  (function(){
+    const uw = document.getElementById('uw'); if (!uw) return;
+    let t = 97; const r = () => (t = (t * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 26; i++) {
+      const b = document.createElement('i'), d = 5 + r() * 15;
+      b.style.cssText = `left:${(r() * 1480).toFixed(0)}px;width:${d.toFixed(0)}px;height:${d.toFixed(0)}px;animation-duration:${(26 + r() * 30).toFixed(0)}s;animation-delay:${(-r() * 56).toFixed(0)}s`;
+      uw.appendChild(b);
+    }
+  })();
+</script>
+<script>
+  // About window tools: Select (default), Text (click to drop an editable note), Comment (click to leave a comment).
+  (() => {
+    const canvas = document.getElementById('winCanvas'), tools = [...document.querySelectorAll('.win-tools .tool')];
+    if (!canvas || !tools.length) return;
+    const page = document.getElementById('top');
+    let tool = 'select';
+    const cmtIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="#4F7DF3" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3.5c4.7 0 8.5 3.4 8.5 7.6S16.7 18.7 12 18.7c-1 0-1.9-.1-2.8-.4L4.5 20l1.2-3.6C4.3 15.2 3.5 13.2 3.5 11.1 3.5 6.9 7.3 3.5 12 3.5z"/></svg>';
+    function setTool(t) {
+      tool = t;
+      tools.forEach(b => { const on = b.dataset.tool === t; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); });
+      canvas.classList.toggle('on', t !== 'select'); canvas.classList.toggle('t-text', t === 'text');
+    }
+    tools.forEach(b => {
+      b.addEventListener('click', () => setTool(b.dataset.tool === tool && tool !== 'select' ? 'select' : b.dataset.tool));
+      b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.click(); } });
+    });
+    addEventListener('keydown', e => { if (e.key === 'Escape') setTool('select'); });
+    function place(e) {
+      const r = canvas.getBoundingClientRect(), k = r.width / canvas.offsetWidth;
+      return [(e.clientX - r.left) / k, (e.clientY - r.top) / k];
+    }
+    function finish(el, text) { el.addEventListener('blur', () => { if (!text().trim()) el.remove(); }, true); }
+    canvas.addEventListener('click', e => {
+      if (e.target !== canvas || tool === 'select') return;
+      const [x, y] = place(e);
+      if (tool === 'text') {
+        const n = document.createElement('div');
+        n.className = 'win-note'; n.contentEditable = 'true'; n.dataset.ph = 'Type something';
+        n.style.left = Math.min(x, canvas.offsetWidth - 120) + 'px'; n.style.top = Math.max(0, y - 12) + 'px';
+        canvas.appendChild(n); finish(n, () => n.textContent); n.focus();
+      } else {
+        const c = document.createElement('div'); c.className = 'win-cmt';
+        c.innerHTML = cmtIcon + '<span contenteditable="true" data-ph="Add a comment"></span>';
+        c.style.left = Math.min(x, canvas.offsetWidth - 240) + 'px'; c.style.top = Math.max(0, y - 30) + 'px';
+        const t = c.querySelector('span');
+        t.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); t.blur(); } });
+        canvas.appendChild(c); finish(t, () => t.textContent); t.addEventListener('blur', () => { if (!t.textContent.trim()) c.remove(); });
+        t.focus();
+      }
+      setTool('select');
+    });
+  })();
+</script>
+<script>
+  // Folders: click one to pull up its tab.
+  (() => {
+    const content = {
+      schedule: ['Track 1', '[Content coming soon]'],
+      tracks: ['Track 2', '[Content coming soon]'],
+      prizes: ['Track 3', '[Content coming soon]']
+    };
+    const sheet = document.getElementById('sheet'), title = document.getElementById('sheetTitle'), body = document.getElementById('sheetBody');
+    let current = null;
+    function open(id) { const [t, b] = content[id]; title.textContent = t; body.innerHTML = t + '<span></span>'; body.querySelector('span').textContent = b; sheet.classList.add('open'); sheet.setAttribute('aria-hidden', 'false'); current = id; }
+    function close() { sheet.classList.remove('open'); sheet.setAttribute('aria-hidden', 'true'); current = null; }
+    document.querySelectorAll('.fld').forEach(f => f.addEventListener('click', () => { const id = f.dataset.fld; current === id ? close() : open(id); }));
+    document.getElementById('sheetX').addEventListener('click', close);
+    addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  })();
+</script>
+<script>
+  // Appear-in animations (skipped when the visitor prefers reduced motion).
+  (() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    const groups = [
+      ['.title, .date, .apply, .main-sp', 0, 110, true],                       // hero, plays right away
+      ['#about > .abs', 0, 45, false],                                           // About window + its content
+      ['.fld-hint, .fld', 0, 90, false],                                         // folders on the meadow
+      ['.sponsor-title, .sponsor-card, .win-bar.sp, .win-tools.sp, .win-zoom.sp, .win-help.sp', 0, 70, false],
+      ['.faq-title, .faq-col', 0, 110, false]
+    ];
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    }), { threshold: .12, rootMargin: '0px 0px -6% 0px' });
+    groups.forEach(([sel, , step, now]) => {
+      [...document.querySelectorAll(sel)].forEach((el, i) => {
+        el.classList.add('rv'); el.style.transitionDelay = (i * step) + 'ms';
+        if (now) requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
+        else io.observe(el);
+      });
+    });
+    // once visible, drop the stagger delay so later interactions (hover etc.) aren't delayed
+    addEventListener('transitionend', e => { if (e.target.classList && e.target.classList.contains('rv') && e.propertyName === 'translate') e.target.style.transitionDelay = ''; });
+  })();
+</script>
+</body>
+</html>
